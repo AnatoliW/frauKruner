@@ -60,7 +60,7 @@
                 </tr>
                 <tr>
                     <td scope="row">IBAN:</td>
-                    <th>DE65 1101 0101 5821 8303 92</th>
+                    <th>DE93 1001 1001 2717 5866 12</th>
                 </tr>
                 <!-- <tr>
                     <td scope="row">BIC:</td>
