@@ -1,5 +1,5 @@
 @component('mail::message')
-<h1 class="title">Bestellung #{{ $order->id }}</h1>
+<h1 class="title">Bestellung {{ $order->gutschriftNumber() }}</h1>
 <div class="body-section">
 Herzlichen Glückwunsch {{ $order->vendor->username ?? $order->vendor->name}},
 dein Artikel wurde verkauft.<br><br>

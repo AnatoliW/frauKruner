@@ -32,7 +32,10 @@ class VendorOrderEmail extends Mailable
      */
     public function build()
     {
-        return $this->subject('Bestellung #'.$this->order->id)
+        // Dieselbe Nummer wie in ihrer Bestellübersicht: Bestellnummer plus
+        // ihre Nutzer-ID, z. B. FK2026-13699-13577. Nicht die ID der Position –
+        // die hat niemand bezahlt, und die Position geht sie nichts an.
+        return $this->subject('Bestellung '.$this->order->gutschriftNumber())
             ->markdown('emails.orders.vendor_order');
     }
 }

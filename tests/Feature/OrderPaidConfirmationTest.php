@@ -107,6 +107,31 @@ it('benachrichtigt jede Verkäuferin einzeln', function () {
     }
 });
 
+it('nennt der Verkäuferin Bestellnummer und ihre ID, nicht die Positions-ID', function () {
+    Mail::fake();
+
+    [$head, $children] = prepaidOrder(2);
+
+    $head->markOrderAsPaid();
+
+    foreach ($children as $child) {
+        // Wie in ihrer Bestellübersicht: FK<Jahr>-<Bestellung>-<ihre ID>.
+        $expected = $head->orderNumber().'-'.$child->vendor_id;
+
+        Mail::assertSent(VendorOrderEmail::class, function (VendorOrderEmail $mail) use ($child, $expected): bool {
+            if ((int) $mail->order->id !== (int) $child->id) {
+                return false;
+            }
+
+            $mail->assertHasSubject('Bestellung '.$expected);
+            $mail->assertSeeInHtml('Bestellung '.$expected);
+            $mail->assertDontSeeInHtml('#'.$child->id);
+
+            return true;
+        });
+    }
+});
+
 it('setzt Kopf und alle Positionen in einem Schritt auf bezahlt', function () {
     Mail::fake();
 
