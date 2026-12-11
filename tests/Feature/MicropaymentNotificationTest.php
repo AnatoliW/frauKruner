@@ -648,6 +648,41 @@ describe('Weiterleitung zum Zahlungsfenster', function () {
         expect($order->fresh()->payment_gateway)->toBe('online_transfer');
     });
 
+    // FK2026-13657: Vorkasse abgeschlossen, dann über „Andere Bezahlmethode
+    // wählen“ zur Online-Überweisung und dort abgebrochen. Die Bestellung
+    // verschwand aus der Vorkasse-Liste und stand auch nicht bei den
+    // Bestellungen.
+    it('lässt eine abgeschlossene Vorkasse-Bestellung Vorkasse bleiben', function () {
+        [$order] = mcpOrderWithChild([
+            'payment_gateway' => 'pre_payment',
+            'confirmed_at' => now(),
+        ]);
+
+        $this->get(URL::temporarySignedRoute(
+            'payment.micropayment.order', now()->addMinutes(30), ['order' => $order->id]
+        ))->assertStatus(303);
+
+        expect($order->fresh()->payment_gateway)->toBe('pre_payment');
+    });
+
+    it('bucht eine Vorkasse-Bestellung, die doch online bezahlt wird, als Online-Überweisung', function () {
+        [$order, $child] = mcpOrderWithChild([
+            'payment_gateway' => 'pre_payment',
+            'confirmed_at' => now(),
+        ]);
+
+        $this->get(URL::temporarySignedRoute(
+            'payment.micropayment.order', now()->addMinutes(30), ['order' => $order->id]
+        ));
+
+        expect(mcpNotify(mcpNotification($order))['status'])->toBe('ok');
+
+        $order->refresh();
+        expect($order->payment_status)->toEqual(1)
+            ->and($order->payment_gateway)->toBe('online_transfer')
+            ->and($child->fresh()->payment_gateway)->toBe('online_transfer');
+    });
+
     it('weist einen Aufruf ohne Signatur ab', function () {
         [$order] = mcpOrderWithChild();
 

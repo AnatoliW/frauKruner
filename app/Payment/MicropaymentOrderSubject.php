@@ -98,8 +98,23 @@ class MicropaymentOrderSubject extends MicropaymentSubject
         return (int) $this->order->payment_status === 1;
     }
 
+    /**
+     * Eine schon abgeschlossene Vorkasse-Bestellung bleibt Vorkasse.
+     *
+     * Die Vorkasse-Dankeseite bietet „Andere Bezahlmethode wählen“ an. Bricht
+     * die Kundin die Online-Überweisung danach ab, stand die Bestellung sonst
+     * mit `online_transfer` und unbezahlt da – und damit weder in der
+     * Vorkasse-Liste (nur `pre_payment`) noch in den Bestellungen (nur
+     * bezahlte). Dabei hat sie die Vorkasse-Mail mit den Bankdaten und kann
+     * jederzeit überweisen (FK2026-13657). Kommt das Geld doch über
+     * Micropayment, setzt markPaid() die Zahlart auf `online_transfer`.
+     */
     public function markRedirected(): void
     {
+        if ($this->order->payment_gateway === 'pre_payment' && filled($this->order->confirmed_at)) {
+            return;
+        }
+
         $this->order->update(['payment_gateway' => MicropaymentGateway::GATEWAY]);
     }
 
