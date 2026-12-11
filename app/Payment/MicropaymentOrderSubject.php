@@ -111,11 +111,22 @@ class MicropaymentOrderSubject extends MicropaymentSubject
      */
     public function markRedirected(): void
     {
-        if ($this->order->payment_gateway === 'pre_payment' && filled($this->order->confirmed_at)) {
+        if ($this->isConfirmedPrepayment()) {
             return;
         }
 
         $this->order->update(['payment_gateway' => MicropaymentGateway::GATEWAY]);
+    }
+
+    /**
+     * Vorkasse abgeschlossen, Bankdaten verschickt: Bis das Geld tatsächlich
+     * da ist, bleibt die Bestellung Vorkasse – auch wenn die Kundin
+     * zwischendurch eine Online-Überweisung anfängt.
+     */
+    private function isConfirmedPrepayment(): bool
+    {
+        return $this->order->payment_gateway === 'pre_payment'
+            && filled($this->order->confirmed_at);
     }
 
     /**
@@ -127,7 +138,17 @@ class MicropaymentOrderSubject extends MicropaymentSubject
      */
     public function markInitiated(string $transactionId): void
     {
-        $this->stampGateway($transactionId);
+        // Bei init/pending ist noch kein Geld da. Eine abgeschlossene
+        // Vorkasse-Bestellung behält deshalb ihre Zahlart, nur die
+        // Transaktionsnummer wird festgehalten – sonst verschwände sie bei
+        // einem späteren Abbruch wieder aus der Vorkasse-Liste.
+        if ($this->isConfirmedPrepayment()) {
+            if (filled($transactionId)) {
+                $this->order->update(['payment_id' => $transactionId]);
+            }
+        } else {
+            $this->stampGateway($transactionId);
+        }
 
         $this->order->claimConfirmation();
         $this->order->redeemCoupon();

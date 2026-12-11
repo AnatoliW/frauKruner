@@ -585,6 +585,27 @@ describe('Benachrichtigung – offene Zahlung', function () {
             ->confirmed_at->not->toBeNull();
     });
 
+    it('lässt eine abgeschlossene Vorkasse-Bestellung bei init und pending Vorkasse bleiben', function ($event) {
+        [$order] = mcpOrderWithChild([
+            'payment_gateway' => 'pre_payment',
+            'confirmed_at' => now(),
+        ]);
+
+        mcpNotify(mcpNotification($order, ['function' => $event]));
+
+        expect($order->fresh())
+            ->payment_gateway->toBe('pre_payment')
+            ->payment_status->toBe(0)
+            ->payment_id->toBe('mcp-trx-0815');
+
+        // Kommt das Geld danach doch, wird die Bestellung normal gebucht.
+        mcpNotify(mcpNotification($order, ['function' => 'billing']));
+
+        expect($order->fresh())
+            ->payment_gateway->toBe('online_transfer')
+            ->payment_status->toBe(1);
+    })->with(['init', 'pending']);
+
     it('bucht den Zahlungseingang auch nach einem vorherigen pending', function () {
         [$order, , $product] = mcpOrderWithChild();
 
